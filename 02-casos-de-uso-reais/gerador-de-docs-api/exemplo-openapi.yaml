@@ -1,0 +1,118 @@
+openapi: 3.0.0
+info:
+  title: API de Pagamentos EBANX (Exemplo)
+  version: 1.0.0
+  description: API para processar pagamentos e consultar transações
+
+servers:
+  - url: https://api.ebanx.com/v1
+
+security:
+  - ApiKeyAuth: []
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+paths:
+  /payments:
+    post:
+      summary: Criar um pagamento
+      description: Inicia uma nova transação de pagamento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, currency, customer]
+              properties:
+                amount:
+                  type: number
+                  example: 150.00
+                currency:
+                  type: string
+                  example: BRL
+                customer:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      example: João Silva
+                    email:
+                      type: string
+                      example: joao@exemplo.com
+                    document:
+                      type: string
+                      example: "123.456.789-00"
+      responses:
+        '201':
+          description: Pagamento criado com sucesso
+          content:
+            application/json:
+              example:
+                payment_id: pay_abc123
+                status: pending
+                amount: 150.00
+                currency: BRL
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Não autorizado
+
+  /payments/{payment_id}:
+    get:
+      summary: Consultar um pagamento
+      description: Retorna os detalhes e status de um pagamento existente
+      parameters:
+        - name: payment_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: pay_abc123
+      responses:
+        '200':
+          description: Detalhes do pagamento
+          content:
+            application/json:
+              example:
+                payment_id: pay_abc123
+                status: approved
+                amount: 150.00
+                currency: BRL
+                created_at: "2024-01-15T10:30:00Z"
+        '404':
+          description: Pagamento não encontrado
+
+  /refunds:
+    post:
+      summary: Solicitar reembolso
+      description: Solicita o reembolso total ou parcial de um pagamento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payment_id]
+              properties:
+                payment_id:
+                  type: string
+                  example: pay_abc123
+                amount:
+                  type: number
+                  description: Valor a reembolsar (se omitido, reembolso total)
+                  example: 75.00
+      responses:
+        '200':
+          description: Reembolso solicitado com sucesso
+          content:
+            application/json:
+              example:
+                refund_id: ref_xyz789
+                status: processing
+                amount: 75.00
